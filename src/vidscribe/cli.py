@@ -8,7 +8,7 @@ import typer
 
 from .chunks import build_chunks, write_jsonl
 from .errors import VidScribeError
-from .ffmpeg import extract_audio, require_ffmpeg
+from .ffmpeg import extract_audio, require_ffmpeg, validate_audio_upload_size
 from .metadata import build_metadata, output_paths, utc_now, write_json
 from .openai_client import require_api_key, transcribe_audio
 
@@ -31,7 +31,7 @@ def run(
     keep_audio: bool = typer.Option(
         False,
         "--keep-audio",
-        help="Preserve the extracted WAV audio file.",
+        help="Preserve the extracted MP3 audio file.",
     ),
 ) -> None:
     """Transcribe a video file."""
@@ -71,6 +71,7 @@ def _run_pipeline(
 
     try:
         extract_audio(input_path, audio_path, ffmpeg_path=ffmpeg_path)
+        validate_audio_upload_size(audio_path)
         transcript = transcribe_audio(
             audio_path,
             source=input_path,
@@ -112,4 +113,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

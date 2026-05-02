@@ -32,7 +32,7 @@ output/
   input.chunks.jsonl
   input.metadata.json
 
-audio.wav is created only when --keep-audio is passed.
+audio.mp3 is created only when --keep-audio is passed.
 
 ## Out of scope for v1
 - summary.md
@@ -59,4 +59,3 @@ Before finishing a task:
 - Ensure README usage examples are accurate.
 - Ensure generated files match the documented output names.
 - Run available tests or provide a manual test checklist.
-

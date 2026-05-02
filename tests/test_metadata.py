@@ -6,7 +6,7 @@ from vidscribe.metadata import build_metadata, output_paths
 def test_output_paths_match_documented_pattern():
     paths = output_paths(Path("input.mp4"), Path("output"))
 
-    assert paths["audio"] == Path("output/input.audio.wav")
+    assert paths["audio"] == Path("output/input.audio.mp3")
     assert paths["transcript"] == Path("output/input.transcript.json")
     assert paths["chunks"] == Path("output/input.chunks.jsonl")
     assert paths["metadata"] == Path("output/input.metadata.json")
@@ -38,4 +38,3 @@ def test_metadata_includes_required_fields_and_timestamp_warning_note():
     assert "metadata" in metadata["output_files"]
     assert metadata["warnings"]
     assert any("Timestamp references are unavailable" in note for note in metadata["notes"])
-

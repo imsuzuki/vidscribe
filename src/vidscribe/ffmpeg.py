@@ -6,7 +6,10 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .errors import FFmpegError, MissingFFmpegError
+from .errors import AudioTooLargeError, FFmpegError, MissingFFmpegError
+
+
+MAX_AUDIO_UPLOAD_BYTES = 25 * 1024 * 1024
 
 
 def require_ffmpeg() -> str:
@@ -31,8 +34,10 @@ def extract_audio(input_path: Path, audio_path: Path, ffmpeg_path: str | None = 
         "1",
         "-ar",
         "16000",
-        "-acodec",
-        "pcm_s16le",
+        "-codec:a",
+        "libmp3lame",
+        "-b:a",
+        "32k",
         str(audio_path),
     ]
     try:
@@ -52,3 +57,18 @@ def extract_audio(input_path: Path, audio_path: Path, ffmpeg_path: str | None = 
             f"Details: {details}"
         )
 
+
+def validate_audio_upload_size(
+    audio_path: Path,
+    *,
+    max_bytes: int = MAX_AUDIO_UPLOAD_BYTES,
+) -> None:
+    size = audio_path.stat().st_size
+    if size > max_bytes:
+        actual_mb = size / (1024 * 1024)
+        max_mb = max_bytes / (1024 * 1024)
+        raise AudioTooLargeError(
+            f"Extracted audio is {actual_mb:.1f} MB, which exceeds the {max_mb:.0f} MB "
+            "Audio API request limit. This video needs audio splitting, which is out of "
+            "scope for VidScribe v1."
+        )

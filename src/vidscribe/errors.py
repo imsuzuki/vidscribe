@@ -21,6 +21,9 @@ class FFmpegError(VidScribeError):
     """Raised when ffmpeg fails to extract audio."""
 
 
+class AudioTooLargeError(VidScribeError):
+    """Raised when extracted audio exceeds the upload size limit."""
+
+
 class OpenAITranscriptionError(VidScribeError):
     """Raised when transcription fails."""
-

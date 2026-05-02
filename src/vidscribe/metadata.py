@@ -15,7 +15,7 @@ def utc_now() -> str:
 def output_paths(input_path: Path, output_dir: Path) -> dict[str, Path]:
     stem = input_path.stem
     return {
-        "audio": output_dir / f"{stem}.audio.wav",
+        "audio": output_dir / f"{stem}.audio.mp3",
         "transcript": output_dir / f"{stem}.transcript.json",
         "chunks": output_dir / f"{stem}.chunks.jsonl",
         "metadata": output_dir / f"{stem}.metadata.json",
@@ -73,4 +73,3 @@ def build_metadata(
         "warnings": warnings,
         "notes": notes,
     }
-
