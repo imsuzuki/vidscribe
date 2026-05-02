@@ -2,7 +2,7 @@
 
 VidScribe is a small Python CLI for turning video files into JSON-first transcript artifacts for downstream LLM workflows.
 
-v1 is focused on structured text output. It extracts speech audio with `ffmpeg`, transcribes with OpenAI `gpt-4o-mini-transcribe`, and writes transcript, chunks, and metadata files. It does not generate SRT or VTT subtitles.
+v1 is focused on structured text output. It extracts speech audio with `ffmpeg`, splits it into small MP3 parts for transcription, transcribes with OpenAI `gpt-4o-mini-transcribe`, and writes transcript, chunks, and metadata files. It does not generate SRT or VTT subtitles.
 
 ## Requirements
 
@@ -51,7 +51,8 @@ If `--keep-audio` is passed, it also writes:
 
 ```text
 output/
-  input.audio.mp3
+  input.audio.part000.mp3
+  input.audio.part001.mp3
 ```
 
 `input.transcript.json` is the main durable artifact. It contains the transcript text, model, language, creation time, segments when available, and warnings when timestamps are unavailable.
@@ -63,8 +64,8 @@ output/
 ## v1 Limitations
 
 - Audio is extracted as 16kHz mono 32k MP3 to keep meeting recordings small enough for upload.
-- Very long files may still exceed OpenAI Audio API file size limits.
-- Automatic audio splitting is out of scope for v1.
+- Audio is split into 20-minute parts before upload.
+- Very long files may still fail if an individual audio part exceeds OpenAI Audio API file size limits.
 - Speaker diarization is out of scope for v1.
 - Subtitle export may be added later, but v1 does not generate SRT/VTT.
 
@@ -75,4 +76,4 @@ output/
 3. Export `OPENAI_API_KEY`.
 4. Run `vidscribe input.mp4 --out output/`.
 5. Confirm `output/input.transcript.json`, `output/input.chunks.jsonl`, and `output/input.metadata.json` exist.
-6. Run `vidscribe input.mp4 --out output/ --keep-audio` and confirm `output/input.audio.mp3` is preserved.
+6. Run `vidscribe input.mp4 --out output/ --keep-audio` and confirm `output/input.audio.part000.mp3` and any later parts are preserved.

@@ -4,7 +4,7 @@
 VidScribe is a small Python CLI for turning video files into JSON-first transcripts and LLM-ready text artifacts.
 
 ## Core pipeline
-video -> ffmpeg audio extraction -> OpenAI transcription -> transcript.json -> chunks.jsonl -> metadata.json
+video -> ffmpeg audio extraction/splitting -> OpenAI transcription -> transcript.json -> chunks.jsonl -> metadata.json
 
 ## Engineering rules
 - Keep the first version simple.
@@ -15,7 +15,7 @@ video -> ffmpeg audio extraction -> OpenAI transcription -> transcript.json -> c
 - Do not hardcode secrets.
 - Read OPENAI_API_KEY from the environment.
 - Do not commit generated media files, audio files, transcripts, metadata, JSONL outputs, or API keys.
-- Do not introduce a database, web app, queue, vector search, speaker diarization, SRT export, VTT export, automatic summary generation, or automatic long-audio splitting until explicitly requested.
+- Do not introduce a database, web app, queue, vector search, speaker diarization, SRT export, VTT export, or automatic summary generation until explicitly requested.
 
 ## CLI expectations
 The main command should support:
@@ -32,7 +32,7 @@ output/
   input.chunks.jsonl
   input.metadata.json
 
-audio.mp3 is created only when --keep-audio is passed.
+audio part MP3 files are created only when --keep-audio is passed.
 
 ## Out of scope for v1
 - summary.md
@@ -42,7 +42,6 @@ audio.mp3 is created only when --keep-audio is passed.
 - database
 - vector search
 - web app
-- automatic long-audio splitting
 
 ## Error handling
 Provide clear messages for:

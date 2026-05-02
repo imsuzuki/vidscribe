@@ -8,9 +8,9 @@ import typer
 
 from .chunks import build_chunks, write_jsonl
 from .errors import VidScribeError
-from .ffmpeg import extract_audio, require_ffmpeg, validate_audio_upload_size
+from .ffmpeg import extract_audio_parts, require_ffmpeg, validate_audio_upload_size
 from .metadata import build_metadata, output_paths, utc_now, write_json
-from .openai_client import require_api_key, transcribe_audio
+from .openai_client import combine_transcripts, require_api_key, transcribe_audio
 
 app = typer.Typer(
     add_completion=False,
@@ -67,13 +67,29 @@ def _run_pipeline(
     out.mkdir(parents=True, exist_ok=True)
     paths = output_paths(input_path, out)
     processing_started_at = utc_now()
-    audio_path = paths["audio"]
+    audio_paths: list[Path] = []
 
     try:
-        extract_audio(input_path, audio_path, ffmpeg_path=ffmpeg_path)
-        validate_audio_upload_size(audio_path)
-        transcript = transcribe_audio(
-            audio_path,
+        audio_paths = extract_audio_parts(
+            input_path,
+            out,
+            stem=input_path.stem,
+            ffmpeg_path=ffmpeg_path,
+        )
+        part_transcripts = []
+        for index, audio_path in enumerate(audio_paths):
+            validate_audio_upload_size(audio_path)
+            part = transcribe_audio(
+                audio_path,
+                source=input_path,
+                language=language,
+                model=model,
+            )
+            part["audio_path"] = str(audio_path)
+            part["part_index"] = index
+            part_transcripts.append(part)
+        transcript = combine_transcripts(
+            part_transcripts,
             source=input_path,
             language=language,
             model=model,
@@ -88,6 +104,7 @@ def _run_pipeline(
             language=language,
             transcription_model=model,
             audio_kept=keep_audio,
+            audio_paths=audio_paths,
             processing_started_at=processing_started_at,
             processing_finished_at=processing_finished_at,
             warnings=warnings,
@@ -97,14 +114,16 @@ def _run_pipeline(
         write_jsonl(chunks, paths["chunks"])
         write_json(metadata, paths["metadata"])
     finally:
-        if not keep_audio and audio_path.exists():
-            audio_path.unlink()
+        if not keep_audio:
+            for audio_path in audio_paths:
+                if audio_path.exists():
+                    audio_path.unlink()
 
     typer.echo(f"Wrote transcript: {paths['transcript']}")
     typer.echo(f"Wrote chunks: {paths['chunks']}")
     typer.echo(f"Wrote metadata: {paths['metadata']}")
     if keep_audio:
-        typer.echo(f"Kept audio: {audio_path}")
+        typer.echo(f"Kept audio parts: {len(audio_paths)}")
 
 
 def main() -> None:

@@ -66,6 +66,43 @@ def transcribe_audio(
     }
 
 
+def combine_transcripts(
+    part_transcripts: list[dict[str, Any]],
+    *,
+    source: Path,
+    language: str,
+    model: str,
+) -> dict[str, Any]:
+    text_parts = [str(part.get("text", "")).strip() for part in part_transcripts]
+    text = "\n\n".join(part for part in text_parts if part)
+    warnings = _unique_warnings(part_transcripts)
+    if part_transcripts:
+        warnings.append(
+            "Audio was transcribed in parts; transcript text is joined in source order."
+        )
+    if not any(part.get("segments") for part in part_transcripts):
+        warnings.append(TIMESTAMP_WARNING)
+
+    return {
+        "source": str(source),
+        "language": language,
+        "model": model,
+        "text": text,
+        "created_at": utc_now(),
+        "segments": [],
+        "warnings": _dedupe(warnings),
+        "parts": [
+            {
+                "index": index,
+                "audio_path": str(part.get("audio_path", "")),
+                "text": part.get("text", ""),
+                "raw_response": part.get("raw_response", {}),
+            }
+            for index, part in enumerate(part_transcripts)
+        ],
+    }
+
+
 def _response_to_dict(response: Any) -> dict[str, Any]:
     if isinstance(response, dict):
         return response
@@ -76,3 +113,19 @@ def _response_to_dict(response: Any) -> dict[str, Any]:
     text = getattr(response, "text", "")
     return {"text": text}
 
+
+def _unique_warnings(part_transcripts: list[dict[str, Any]]) -> list[str]:
+    warnings: list[str] = []
+    for part in part_transcripts:
+        warnings.extend(str(warning) for warning in part.get("warnings", []))
+    return _dedupe(warnings)
+
+
+def _dedupe(values: list[str]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for value in values:
+        if value and value not in seen:
+            seen.add(value)
+            result.append(value)
+    return result

@@ -15,7 +15,7 @@ def utc_now() -> str:
 def output_paths(input_path: Path, output_dir: Path) -> dict[str, Path]:
     stem = input_path.stem
     return {
-        "audio": output_dir / f"{stem}.audio.mp3",
+        "audio": output_dir / f"{stem}.audio.part000.mp3",
         "transcript": output_dir / f"{stem}.transcript.json",
         "chunks": output_dir / f"{stem}.chunks.jsonl",
         "metadata": output_dir / f"{stem}.metadata.json",
@@ -38,6 +38,7 @@ def build_metadata(
     language: str,
     transcription_model: str,
     audio_kept: bool,
+    audio_paths: list[Path] | None = None,
     processing_started_at: str,
     processing_finished_at: str,
     warnings: list[str],
@@ -48,11 +49,11 @@ def build_metadata(
         "metadata": str(paths["metadata"]),
     }
     if audio_kept:
-        output_files["audio"] = str(paths["audio"])
+        output_files["audio"] = [str(path) for path in audio_paths or [paths["audio"]]]
 
     notes = [
         "VidScribe v1 does not generate SRT/VTT subtitle files.",
-        "Automatic long-audio splitting is out of scope for v1.",
+        "Audio is split into smaller MP3 parts before transcription when needed.",
         "Speaker diarization is out of scope for v1.",
     ]
     if any("timestamp" in warning.lower() for warning in warnings):
@@ -66,7 +67,7 @@ def build_metadata(
         "language": language,
         "transcription_model": transcription_model,
         "audio_kept": audio_kept,
-        "audio_path": str(paths["audio"]) if audio_kept else None,
+        "audio_paths": [str(path) for path in audio_paths or []] if audio_kept else [],
         "created_at": processing_finished_at,
         "processing_started_at": processing_started_at,
         "processing_finished_at": processing_finished_at,
