@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vidscribe"
+version = "0.1.0"
+description = "JSON-first video transcription CLI for downstream LLM workflows."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "openai>=1.68.0",
+  "typer>=0.12.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+]
+
+[project.scripts]
+vidscribe = "vidscribe.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+

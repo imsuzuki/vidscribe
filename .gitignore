@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+
+# Env
+.env
+
+# Generated media / outputs
+output/
+outputs/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.transcript.json
+*.chunks.jsonl
+*.metadata.json
+*.summary.md
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+

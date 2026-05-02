@@ -1,0 +1,78 @@
+# VidScribe
+
+VidScribe is a small Python CLI for turning video files into JSON-first transcript artifacts for downstream LLM workflows.
+
+v1 is focused on structured text output. It extracts audio with `ffmpeg`, transcribes with OpenAI `gpt-4o-mini-transcribe`, and writes transcript, chunks, and metadata files. It does not generate SRT or VTT subtitles.
+
+## Requirements
+
+- Python 3.11+
+- `ffmpeg`
+- `OPENAI_API_KEY`
+
+## Installation
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -e .
+```
+
+## Usage
+
+```bash
+vidscribe input.mp4 --out output/
+vidscribe input.mp4 --out output/ --language en
+vidscribe input.mp4 --out output/ --language en --keep-audio
+vidscribe input.mp4 --out output/ --model gpt-4o-mini-transcribe
+```
+
+Set your API key in the process environment:
+
+```bash
+export OPENAI_API_KEY="your-api-key"
+```
+
+VidScribe does not automatically load `.env` files.
+
+## Outputs
+
+For `input.mp4`, VidScribe writes:
+
+```text
+output/
+  input.transcript.json
+  input.chunks.jsonl
+  input.metadata.json
+```
+
+If `--keep-audio` is passed, it also writes:
+
+```text
+output/
+  input.audio.wav
+```
+
+`input.transcript.json` is the main durable artifact. It contains the transcript text, model, language, creation time, segments when available, and warnings when timestamps are unavailable.
+
+`input.chunks.jsonl` is intended for future LLM and RAG workflows. It contains one JSON object per line with deterministic chunk IDs, source, text, index, model, and timestamp fields.
+
+`input.metadata.json` records processing details, output file paths, warnings, and notes.
+
+## v1 Limitations
+
+- Large files may exceed OpenAI Audio API file size limits.
+- Automatic audio splitting is out of scope for v1.
+- Speaker diarization is out of scope for v1.
+- Subtitle export may be added later, but v1 does not generate SRT/VTT.
+
+## Manual End-to-End Checklist
+
+1. Install the package in a local `.venv`.
+2. Confirm `ffmpeg -version` works.
+3. Export `OPENAI_API_KEY`.
+4. Run `vidscribe input.mp4 --out output/`.
+5. Confirm `output/input.transcript.json`, `output/input.chunks.jsonl`, and `output/input.metadata.json` exist.
+6. Run `vidscribe input.mp4 --out output/ --keep-audio` and confirm `output/input.audio.wav` is preserved.
+
