@@ -53,7 +53,7 @@ def build_metadata(
 
     notes = [
         "VidScribe v1 does not generate SRT/VTT subtitle files.",
-        "Audio is split into smaller MP3 parts before transcription when needed.",
+        "Audio is split into 10-minute MP3 parts with 5 seconds of overlap before transcription.",
         "Speaker diarization is out of scope for v1.",
     ]
     if any("timestamp" in warning.lower() for warning in warnings):

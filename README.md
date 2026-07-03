@@ -2,12 +2,12 @@
 
 VidScribe is a small Python CLI for turning video files into JSON-first transcript artifacts for downstream LLM workflows.
 
-v1 is focused on structured text output. It extracts speech audio with `ffmpeg`, splits it into small MP3 parts for transcription, transcribes with OpenAI `gpt-4o-mini-transcribe`, and writes transcript, chunks, and metadata files. It does not generate SRT or VTT subtitles.
+v1 is focused on structured text output. It extracts speech audio with `ffmpeg`, splits it into small overlapping MP3 parts for transcription, transcribes with OpenAI `gpt-4o-mini-transcribe`, and writes transcript, chunks, and metadata files. It does not generate SRT or VTT subtitles.
 
 ## Requirements
 
 - Python 3.11+
-- `ffmpeg`
+- `ffmpeg` and `ffprobe`
 - `OPENAI_API_KEY`
 
 ## Installation
@@ -64,8 +64,9 @@ output/
 ## v1 Limitations
 
 - Audio is extracted as 16kHz mono 32k MP3 to keep meeting recordings small enough for upload.
-- Audio is split into 20-minute parts before upload.
+- Audio is split into 10-minute parts with 5 seconds of overlap before upload.
 - Very long files may still fail if an individual audio part exceeds OpenAI Audio API file size limits.
+- Overlap reduces the risk of missing speech at part boundaries. Exact duplicated words at part joins are removed when they match the previous part tail.
 - Speaker diarization is out of scope for v1.
 - Subtitle export may be added later, but v1 does not generate SRT/VTT.
 

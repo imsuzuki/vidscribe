@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import string
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,10 @@ from .metadata import utc_now
 TIMESTAMP_WARNING = (
     "Timestamp segments are unavailable from this transcription response; "
     "segments is empty and chunks use null start/end values."
+)
+OUTPUT_TOKEN_LIMIT_WARNING = (
+    "A transcription part may be truncated because output_tokens reached 2048. "
+    "Reduce audio segment duration and re-run if transcript completeness is critical."
 )
 
 
@@ -53,6 +58,8 @@ def transcribe_audio(
     warnings: list[str] = []
     if not segments:
         warnings.append(TIMESTAMP_WARNING)
+    if _output_tokens(raw) >= 2048:
+        warnings.append(OUTPUT_TOKEN_LIMIT_WARNING)
 
     return {
         "source": str(source),
@@ -74,7 +81,7 @@ def combine_transcripts(
     model: str,
 ) -> dict[str, Any]:
     text_parts = [str(part.get("text", "")).strip() for part in part_transcripts]
-    text = "\n\n".join(part for part in text_parts if part)
+    text = join_transcript_parts(text_parts)
     warnings = _unique_warnings(part_transcripts)
     if part_transcripts:
         warnings.append(
@@ -103,6 +110,19 @@ def combine_transcripts(
     }
 
 
+def join_transcript_parts(text_parts: list[str]) -> str:
+    joined_parts: list[str] = []
+    for text in text_parts:
+        cleaned_text = text.strip()
+        if not cleaned_text:
+            continue
+        if joined_parts:
+            cleaned_text = _drop_overlapping_prefix(joined_parts[-1], cleaned_text)
+        if cleaned_text:
+            joined_parts.append(cleaned_text)
+    return "\n\n".join(joined_parts)
+
+
 def _response_to_dict(response: Any) -> dict[str, Any]:
     if isinstance(response, dict):
         return response
@@ -112,6 +132,34 @@ def _response_to_dict(response: Any) -> dict[str, Any]:
         return response.to_dict()
     text = getattr(response, "text", "")
     return {"text": text}
+
+
+def _output_tokens(raw: dict[str, Any]) -> int:
+    usage = raw.get("usage")
+    if not isinstance(usage, dict):
+        return 0
+    output_tokens = usage.get("output_tokens")
+    if not isinstance(output_tokens, int):
+        return 0
+    return output_tokens
+
+
+def _drop_overlapping_prefix(previous: str, current: str, *, max_words: int = 40) -> str:
+    previous_words = previous.split()
+    current_words = current.split()
+    max_overlap = min(max_words, len(previous_words), len(current_words))
+
+    for word_count in range(max_overlap, 0, -1):
+        previous_tail = [_normalize_word(word) for word in previous_words[-word_count:]]
+        current_head = [_normalize_word(word) for word in current_words[:word_count]]
+        if previous_tail == current_head:
+            return " ".join(current_words[word_count:]).strip()
+
+    return current
+
+
+def _normalize_word(word: str) -> str:
+    return word.strip(string.punctuation).casefold()
 
 
 def _unique_warnings(part_transcripts: list[dict[str, Any]]) -> list[str]:
